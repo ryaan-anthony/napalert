@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= content_for(:title) || "NapAlert" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="application-name" content="NapAlert">
+    <meta name="apple-mobile-web-app-title" content="NapAlert">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#1c1219">
+    <meta name="robots" content="noindex">
+    <meta name="vapid-public-key" content="<%= ENV["VAPID_PUBLIC_KEY"] %>">
+    <meta name="turbo-refresh-method" content="morph">
+    <meta name="turbo-prefetch" content="false">
+    <meta name="turbo-refresh-scroll" content="preserve">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" href="/icon.png">
+    <link rel="apple-touch-icon" href="/icon-180.png">
+    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%= javascript_include_tag "sky", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+  <body>
+    <% if current_user %>
+      <div data-controller="live" data-live-url-value="<%= version_path %>" data-live-version-value="<%= baby.version %>">
+        <header>
+          <h1><%= [ baby.name.presence || "NapAlert", baby.age ].compact.join(", ") %></h1>
+          <span class="soft small" data-live-target="status">Synced</span>
+        </header>
+        <main>
+          <% if baby.sick? %>
+            <div class="note"><span>Sick day. Suggestions are paused.</span><%= button_to "She's better", sick_settings_path, class: "chip" %></div>
+          <% end %>
+          <%= yield %>
+        </main>
+        <nav>
+          <% { "Now" => root_path, "Day" => day_path, "Progress" => progress_path, "Settings" => settings_path }.each do |name, path| %>
+            <% here = path == root_path ? request.path == path : request.path.start_with?(path) %>
+            <%= link_to name, path, "aria-current": ("page" if here) %>
+          <% end %>
+        </nav>
+      </div>
+      <div id="toast" role="status" hidden data-turbo-permanent data-controller="toast" data-action="toast:show@window->toast#show"
+           data-toast-undo-url-value="<%= undo_entries_path %>" data-toast-restore-url-value="<%= restore_entries_path %>"></div>
+      <div id="toasts"><%= render "shared/toast", message: flash[:toast] if flash[:toast] %></div>
+      <dialog id="sheet-dialog" data-turbo-permanent data-controller="sheet"
+              data-action="turbo:frame-load->sheet#open turbo:submit-end->sheet#submitted close->sheet#clear click->sheet#backdrop sheet:open@window->sheet#load">
+        <turbo-frame id="sheet"></turbo-frame>
+      </dialog>
+    <% else %>
+      <%= yield %>
+    <% end %>
+  </body>
+</html>

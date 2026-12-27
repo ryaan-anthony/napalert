@@ -1,0 +1,32 @@
+<% unless @progress.any? %>
+  <div class="card"><h2>No nights yet</h2><p class="soft">Pick-ups, settling and night stretches chart themselves from the first bedtime you log.</p></div>
+<% else %>
+  <% chart = ->(series, unit, height, step) { tag.div(class: "plot", data: { controller: "chart", chart_series_value: series.to_json, chart_unit_value: unit, chart_height_value: height, chart_step_value: step, action: "turbo:morph@window->chart#draw" }) } %>
+  <div class="card">
+    <h2 class="finding"><%= @progress.headline(@whole_night) %></h2>
+    <div class="row">
+      <%= link_to "Bedtime", progress_path, class: "chip", "aria-current": ("true" unless @whole_night), data: { turbo_action: "replace" } %>
+      <%= link_to "Whole night", progress_path(pickups: "night"), class: "chip", "aria-current": ("true" if @whole_night), data: { turbo_action: "replace" } %>
+    </div>
+    <%= chart[@progress.pickups(@whole_night), "count", 230, 2] %>
+    <p class="soft small">Dots are single nights. The line is the 7-night average.</p>
+  </div>
+  <div class="minis">
+    <div class="card"><h3>Settling at bedtime</h3><%= chart[@progress.settling, "minutes", 130, 20] %></div>
+    <div class="card"><h3>Longest night stretch</h3><%= chart[@progress.longest, "minutes", 130, 120] %></div>
+    <div class="card"><h3>Night wakes</h3><%= chart[@progress.wakes, "count", 130, 2] %></div>
+  </div>
+  <div class="card gap"><h2>Last 7 nights</h2>
+    <% @progress.week.each do |row| %><div class="line compare"><span><%= row.label %></span><b><%= row.value %></b><span class="soft small"><%= row.change %></span></div><% end %>
+  </div>
+  <details class="card gap" id="every-night"><summary>Every night</summary>
+    <table>
+      <thead><tr><th>Night</th><th>Pick-ups</th><th>Settling</th><th>Longest</th><th>Wakes</th></tr></thead>
+      <tbody>
+        <% @progress.nights.reverse_each do |night| %>
+          <tr><td><%= link_to night.date.strftime("%b %-d"), day_path(night.date) %></td><td><%= night.bedtime_settle.pickups %></td><td><%= duration(night.bedtime_settle.minutes) %></td><td><%= night.finished? ? duration(night.longest) : "–" %></td><td><%= night.finished? ? night.wakes.size : "–" %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </details>
+<% end %>

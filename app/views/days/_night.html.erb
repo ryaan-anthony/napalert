@@ -1,0 +1,12 @@
+<div class="figs">
+  <div><b><%= duration(night.minutes) %></b><span>Asleep</span></div>
+  <div><b><%= duration(night.longest) %></b><span>Longest</span></div>
+  <div><b><%= night.wakes.size %></b><span><%= "Wake".pluralize(night.wakes.size) %></span></div>
+</div>
+<% if night.bedtime_known? %>
+  <div class="line pair"><span><b><%= clock(night.bedtime) %></b> down</span><span class="soft"><%= [ shush_text(night.bedtime_settle.minutes), pickups_text(night.bedtime_settle.pickups) ].compact.join(", ") %></span></div>
+<% end %>
+<% night.wakes.each do |wake| %>
+  <div class="line pair"><span><b><%= clock(wake.starts_at) %></b> <%= wake.ends_at ? "up #{duration(wake.minutes)}" : "up now" %></span><span class="soft"><%= settle_text(wake.settle).presence || ("settled on her own" if wake.ends_at) %></span></div>
+<% end %>
+<% if night.morning %><div class="line"><b><%= clock(night.morning) %></b> up for the day</div><% end %>

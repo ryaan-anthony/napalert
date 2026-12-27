@@ -1,0 +1,1 @@
+<div class="line pair"><span><%= label %><% if hint %><br><span class="soft small"><%= hint %></span><% end %></span><%= button_to model[field] ? "On" : "Off", alerts_settings_path, method: :patch, params: { user: { field => !model[field] } }, class: "chip", "aria-pressed": model[field], "aria-label": label %></div>

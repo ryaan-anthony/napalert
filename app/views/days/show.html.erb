@@ -1,0 +1,37 @@
+<% day, night, entries = @log.day(@date), @log.night(@date), @log.entries_on(@date) %>
+<% from = [ day.morning, @log.at(@date, 360) ].compact.min %>
+<% to = [ @log.day(@date + 1).morning, @log.at(@date + 1, 360) ].compact.max %>
+<div class="daybar">
+  <%= link_to "‹", day_path(@date - 1), "aria-label": "Previous day" %>
+  <h2><%= @is_today ? "Today" : @date.strftime("%A, %b %-d") %></h2>
+  <% if @is_today %><span></span><% else %><%= link_to "›", day_path(@date + 1), "aria-label": "Next day" %><% end %>
+</div>
+<div class="cols">
+  <div class="stack">
+    <div class="card">
+      <div class="lanes">
+        <span>Sleep</span><div class="lane"><% (day.naps + day.night).each do |sleep| %><i style="<%= span_style(sleep.starts_at, sleep.ends_at || @log.now, from, to) %>"></i><% end %></div>
+        <span>Settling</span><div class="lane"><% @log.spans_between(from, to).each do |span| %><i class="settling" style="<%= span_style(span.starts_at, span.ends_at, from, to) %>"></i><% end %></div>
+        <span>Feeds</span><div class="lane"><% entries.select(&:feed?).each do |feed| %><i class="feed" style="left:<%= percent(feed.occurred_at, from, to) %>"></i><% end %></div>
+        <span></span><div class="hours small"><% { 9 => "9 AM", 15 => "3 PM", 21 => "9 PM" }.each do |hour, text| %><span style="left:<%= percent(@log.at(@date, hour * 60), from, to) %>"><%= text %></span><% end %><span style="left:<%= percent(@log.at(@date + 1, 180), from, to) %>">3 AM</span></div>
+      </div>
+      <div class="figs">
+        <div><b><%= duration(@log.day_sleep(@date)) %></b><span>Daytime sleep</span></div>
+        <div><b><%= day.naps.size %></b><span>Naps</span></div>
+        <div><b><%= day.morning ? bare_clock(day.morning) : "–" %></b><span>Up for the day</span></div>
+      </div>
+    </div>
+    <% if night %><div class="card"><h2>Night</h2><%= render "days/night", night: %></div><% end %>
+  </div>
+  <div class="card">
+    <div class="head"><h2>Log</h2><%= link_to "Add", new_entry_path(date: (@date unless @is_today)), class: "chip", data: { turbo_frame: "sheet" } %></div>
+    <% entries.each do |entry| %>
+      <%= link_to edit_entry_path(entry), class: "event", data: { turbo_frame: "sheet" } do %>
+        <time><%= "~" if entry.unsure? %><%= clock(entry.occurred_at) %></time>
+        <span><b><%= entry.label %></b> <span class="soft"><%= entry_details(entry, @log) %></span><% if (flag = @log.flags[entry.id]) %><br><span class="flag small"><%= flag_text(flag) %></span><% end %></span>
+        <span class="soft small"><%= entry.user == current_user ? "You" : entry.user&.first_name %></span>
+      <% end %>
+    <% end %>
+    <% if entries.empty? %><p class="soft">Nothing logged this day.</p><% end %>
+  </div>
+</div>

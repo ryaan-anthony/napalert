@@ -1,0 +1,17 @@
+<turbo-frame id="sheet">
+  <%= form_with model: entry, data: { controller: "entry-form" } do |form| %>
+    <h2><%= entry.persisted? ? entry.label : "Add to the log" %></h2>
+    <% entry.errors.full_messages.each do |message| %><p class="flag" role="alert"><%= message %></p><% end %>
+    <% unless entry.persisted? %><%= chips form, :kind, Entry::KINDS, entry.kind %><% end %>
+    <label>Time<%= form.datetime_local_field :local_time, required: true, value: entry.local_time, data: { entry_form_target: "time" } %></label>
+    <div class="quick"><% [ -15, -5, 5, 15 ].each do |minutes| %><button type="button" data-action="entry-form#nudge" data-minutes="<%= minutes %>"><%= minutes.positive? ? "+" : "−" %><%= minutes.abs %> min</button><% end %></div>
+    <% if entry.new_record? || entry.asleep? %><div class="only-asleep"><%= chips form, :place, { "" => "Not set" }.merge(Entry::PLACES), entry.place %><%= chips form, :sleep_kind, { "" => "Auto" }.merge(Entry::SLEEP_KINDS), entry.sleep_kind %></div><% end %>
+    <% if entry.new_record? || entry.formula? %><div class="only-formula"><%= chips form, :ounces, (1..6).map { [ it, "#{it} oz" ] }, (entry.ounces || (4 if entry.new_record?)).to_i %></div><% end %>
+    <div class="row"><label class="chip"><%= form.check_box :unsure %>Not sure of the time</label></div>
+    <div class="row">
+      <% if entry.persisted? %><button class="ghost" name="_method" value="delete" formnovalidate>Delete</button>
+      <% else %><button type="button" class="ghost" data-close>Cancel</button><% end %>
+      <button class="go">Save</button>
+    </div>
+  <% end %>
+</turbo-frame>

@@ -1,0 +1,34 @@
+<% day, slept = log.day(log.today), log.day_sleep(log.today) %>
+<% if status.night %>
+  <h2>Tonight</h2>
+  <%= render "days/night", night: status.night %>
+  <p class="soft line">Daytime sleep was <%= duration(slept) %>.</p>
+<% elsif plan %>
+  <% shape = plan.main %>
+  <h2>Today</h2>
+  <div class="figs">
+    <div><b><%= duration(slept) %></b><span>Day sleep, of <%= duration(baby.day_sleep_guide) %></span></div>
+    <div><b><%= plan.earlier_naps.positive? && day.naps.empty? ? "–" : plan.naps_so_far %>/<%= shape.naps %></b><span><%= plan.long_nap_done? ? "Naps, long one done" : "Naps" %></span></div>
+    <div><b>~<%= bare_clock(nearest_five(shape.bedtime)) %></b><span>Bedtime</span></div>
+  </div>
+  <% plan.shapes.each do |option| %>
+    <% chosen = option == shape %>
+    <%= button_to naps_settings_path, params: { naps: option.naps }, class: "shape", disabled: plan.shapes.one?, "aria-pressed": chosen,
+          "aria-label": "#{option.naps}-nap day, bedtime about #{clock(nearest_five(option.bedtime))}" do %>
+      <span class="top"><span><%= option.naps %>-nap day</span><% if plan.shapes.many? %><span class="pick"><%= !chosen ? "Tap to use this" : plan.picked? ? "Your pick" : "Suggested" %></span><% end %></span>
+      <% from, to = plan.starts_at, option.bedtime + 50.minutes %>
+      <span class="track">
+        <% plan.done.each do |nap| %><i style="<%= span_style(nap.starts_at, nap.ends_at, from, to) %>"></i><span style="left:<%= percent(nap.starts_at, from, to) %>"><%= bare_clock(nap.starts_at) %></span><% end %>
+        <% option.upcoming.each do |nap| %><i class="plan" style="<%= span_style(nap.starts_at, nap.ends_at, from, to) %>"></i><span style="left:<%= percent(nap.starts_at, from, to) %>"><%= bare_clock(nap.live ? nap.starts_at : nearest_five(nap.starts_at)) %></span><% end %>
+        <i class="bed" style="left:<%= percent(option.bedtime, from, to) %>;right:0"></i><span style="right:0"><%= bare_clock(nearest_five(option.bedtime)) %></span>
+      </span>
+    <% end %>
+  <% end %>
+<% else %>
+  <h2>Today</h2>
+  <% if log.any? %>
+    <div class="figs"><div><b><%= duration(slept) %></b><span>Daytime sleep</span></div><div><b><%= day.naps.size %></b><span>Naps</span></div></div>
+  <% else %>
+    <p class="soft">Naps, daytime sleep and bedtime fill in here after the first tap.</p>
+  <% end %>
+<% end %>

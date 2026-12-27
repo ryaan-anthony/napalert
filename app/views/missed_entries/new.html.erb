@@ -1,0 +1,13 @@
+<% gap = (@at - @before.occurred_at) / 60 %>
+<% quick = (@missed_kind == "asleep" ? [ 30, 45, 60, 90 ] : [ 5, 10, 20, 30 ]).select { it < gap } %>
+<turbo-frame id="sheet">
+  <%= form_with url: missed_entries_path do |form| %>
+    <%= form.hidden_field :kind, value: @kind %><%= form.hidden_field :at, value: params[:at] %><%= form.hidden_field :client_id, value: params[:client_id] %>
+    <h2>When did she <%= @missed_kind == "asleep" ? "fall asleep" : "wake up" %>?</h2>
+    <p class="soft"><%= @kind == "awake" ? "Awake" : "Asleep" %> since <%= clock(@before.occurred_at) %>, with nothing logged in between.</p>
+    <% if @error %><p class="flag" role="alert"><%= @error %></p><% end %>
+    <% if quick.any? %><div class="quick"><% quick.each do |minutes| %><button name="ago" value="<%= minutes %>" formnovalidate><%= bare_clock(@at - minutes.minutes) %><br><span class="small"><%= minutes %> min ago</span></button><% end %></div><% end %>
+    <label>Exact time<%= form.datetime_local_field :local_time, required: true, value: params[:local_time] || (@at - [ gap / 2, quick.first || gap / 2 ].min.minutes).strftime("%Y-%m-%dT%H:%M") %></label>
+    <div class="row"><%= link_to "Fix #{clock(@before.occurred_at)} instead", edit_entry_path(@before), class: "ghost" %><button class="go">Log both</button></div>
+  <% end %>
+</turbo-frame>

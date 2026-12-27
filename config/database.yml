@@ -1,0 +1,24 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+development:
+  <<: *default
+  database: napalert_development
+
+test:
+  <<: *default
+  database: napalert_test
+
+production:
+  primary: &primary_production
+    <<: *default
+    host: <%= ENV.fetch("PGHOST", "postgres") %>
+    database: napalert_production
+    username: napalert
+    password: <%= ENV["DATABASE_PASSWORD"] %>
+  queue:
+    <<: *primary_production
+    database: napalert_production_queue
+    migrations_paths: db/queue_migrate

@@ -1,0 +1,3 @@
+<div class="line pair"><span><%= label %></span>
+  <div class="stepper"><%= button_to "−", step_settings_path, method: :patch, params: { setting:, by: -by }, "aria-label": "Less: #{label}" %><output><%= value %></output><%= button_to "+", step_settings_path, method: :patch, params: { setting:, by: }, "aria-label": "More: #{label}" %></div>
+</div>

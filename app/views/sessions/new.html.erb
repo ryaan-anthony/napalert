@@ -1,0 +1,6 @@
+<main class="login">
+  <img src="/icon.png" alt="" width="96" height="96">
+  <h1>NapAlert</h1>
+  <% if flash[:alert] %><p role="alert"><%= flash[:alert] %></p><% end %>
+  <%= button_to "Continue with Google", "/auth/google_oauth2", data: { turbo: false }, class: "go" %>
+</main>

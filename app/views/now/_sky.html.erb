@@ -1,0 +1,24 @@
+<% ms = ->(time) { time && (time.to_f * 1000).round } %>
+<div class="sky" data-controller="arc" data-arc-from-value="<%= ms[status.arc_from] %>" data-arc-to-value="<%= ms[status.arc_to] %>" data-action="turbo:morph@window->arc#draw">
+  <svg viewBox="0 0 360 190" aria-hidden="true">
+    <g class="stars"><circle cx="40" cy="34" r="1.6"/><circle cx="92" cy="18" r="1.1"/><circle cx="298" cy="22" r="1.7"/><circle cx="334" cy="58" r="1.2"/><circle cx="22" cy="78" r="1.1"/><circle cx="250" cy="12" r="1.2"/></g>
+    <path class="arc" d="M26 150Q180 -98 334 150"/>
+    <path class="arc done" d="M26 150Q180 -98 334 150" pathLength="100" stroke-dasharray="0 200" data-arc-target="done"/>
+    <g data-arc-target="orb" <%= "hidden" unless status.since %>>
+      <% if status.moon? %>
+        <circle r="19" class="moon" opacity=".18"/><path class="moon" d="M5 -12A13 13 0 1 0 12 6 10.5 10.5 0 0 1 5 -12Z"/>
+      <% else %>
+        <circle r="19" class="sun" opacity=".35"/><circle r="12" class="sun"/>
+      <% end %>
+    </g>
+    <path class="hill-far" d="M0 160Q90 132 190 154T360 146V190H0Z"/><path class="hill-near" d="M0 172Q120 150 230 168T360 162V190H0Z"/>
+  </svg>
+  <div class="say">
+    <div class="cap"><%= status.caption %></div>
+    <% if status.since %>
+      <div class="big" data-controller="elapsed" data-elapsed-since-value="<%= ms[status.since] %>" data-action="turbo:morph@window->elapsed#draw"><%= status.elapsed %></div>
+    <% else %><div class="big">Hello</div><% end %>
+    <div class="next"><%= status.headline %></div>
+  </div>
+  <div class="ends"><span><%= clock(status.arc_from) if status.arc_from %></span><span><%= status.right_label %></span></div>
+</div>

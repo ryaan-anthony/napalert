@@ -1,0 +1,19 @@
+<div class="now" data-controller="keys" data-keys-url-value="<%= taps_path %>" data-keys-sheet-url-value="<%= new_tap_path %>" data-action="tap:log@window->keys#earlier online@window->keys#flush">
+  <div>
+    <%= render "sky", status: @status %>
+    <div class="slot">
+      <% case @status.slot %>
+      <% when :place %>
+        <% sleep = @status.log.current %>
+        <% (sleep.night ? %w[crib contact cosleep] : %w[crib contact car swing]).each do |place| %>
+          <%= button_to Entry::PLACES[place], place_entry_path(sleep.entry), method: :patch, params: { place: }, class: "chip", "aria-pressed": sleep.entry.place == place %>
+        <% end %>
+      <% when :too_long %><span class="flag">Still asleep? Hold Woke up to log it earlier.</span>
+      <% when String %><span class="soft"><%= @status.slot %></span>
+      <% end %>
+    </div>
+    <%= render "keys", status: @status %>
+    <p class="hint soft small">Hold any button to log it earlier</p>
+  </div>
+  <div class="card"><%= render "today", status: @status, log: @status.log, plan: @status.plan %></div>
+</div>

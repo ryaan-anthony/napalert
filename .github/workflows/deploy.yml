@@ -1,0 +1,123 @@
+# Builds and runs the app on its server when main's CI passes. Everything it needs is in this repository's `production`
+# environment (README, "Deploy"). Secrets reach the server as a file over SSH, never on a command line.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [ CI ]
+    types: [ completed ]
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash # -eo pipefail
+
+jobs:
+  # Until the server's settings are in place there is nothing to deploy to, so main stays green.
+  ready:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (
+        github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - id: check
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          if [ -n "$DEPLOY_HOST" ]; then echo "go=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Not deployed: DEPLOY_HOST isn't set in the production environment yet (README, Deploy)"; fi
+
+  deploy:
+    needs: ready
+    if: needs.ready.outputs.go == 'true'
+    runs-on: self-hosted
+    environment: production
+    timeout-minutes: 30
+    env:
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER || 'engineer' }}
+      DB_NETWORK: ${{ vars.DB_NETWORK || 'postgres_postgres_net' }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      - name: Check the settings
+        env:
+          APP_HOST: ${{ vars.APP_HOST }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
+          DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          ALLOWED_EMAILS: ${{ secrets.ALLOWED_EMAILS }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+        run: |
+          missing=()
+          for name in DEPLOY_HOST APP_HOST SSH_PRIVATE_KEY SECRET_KEY_BASE DATABASE_PASSWORD GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET ALLOWED_EMAILS VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          [ ${#missing[@]} = 0 ] || { echo "::error::set these in the production environment: ${missing[*]}"; exit 1; }
+          [[ "$DEPLOY_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ && "$APP_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || { echo "::error::DEPLOY_HOST and APP_HOST must be plain host names"; exit 1; }
+          [[ "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ && "$DB_NETWORK" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo "::error::DEPLOY_USER or DB_NETWORK isn't a plain name"; exit 1; }
+
+      - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          dir="$RUNNER_TEMP/deploy-ssh"
+          rm -rf "$dir" && (umask 077 && mkdir "$dir" && printf '%s\n' "$SSH_PRIVATE_KEY" > "$dir/key")
+          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$dir/known_hosts"
+          else ssh-keyscan -T 10 "$DEPLOY_HOST" > "$dir/known_hosts" 2> /dev/null; fi
+          printf 'Host server\n  HostName %s\n  User %s\n  IdentityFile %s/key\n  IdentitiesOnly yes\n  UserKnownHostsFile %s/known_hosts\n  StrictHostKeyChecking yes\n  BatchMode yes\n' \
+            "$DEPLOY_HOST" "$DEPLOY_USER" "$dir" "$dir" > "$dir/config"
+          echo "SSH_CONFIG=$dir/config" >> "$GITHUB_ENV"
+
+      - name: Send the code
+        run: git archive --format=tar HEAD | ssh -F "$SSH_CONFIG" server "rm -rf napalert/build && mkdir -p napalert/build && tar -xf - -C napalert/build"
+
+      - name: Send the settings
+        env:
+          SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
+          DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          ALLOWED_EMAILS: ${{ secrets.ALLOWED_EMAILS }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }} # optional
+          VAPID_SUBJECT: https://${{ vars.APP_HOST }}
+          PGHOST: ${{ vars.PGHOST || 'postgres' }}
+        run: |
+          lines=("SOLID_QUEUE_IN_PUMA=true" "APP_REVISION=$SHA")
+          for name in SECRET_KEY_BASE DATABASE_PASSWORD GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET ALLOWED_EMAILS VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY VAPID_SUBJECT SENTRY_DSN PGHOST; do
+            [[ "${!name}" != *$'\n'* ]] || { echo "::error::$name holds a line break"; exit 1; }
+            if [ -n "${!name}" ]; then lines+=("$name=${!name}"); fi
+          done
+          printf '%s\n' "${lines[@]}" | ssh -F "$SSH_CONFIG" server "umask 077 && cat > napalert/app.env"
+
+      - name: Build and run
+        run: ssh -F "$SSH_CONFIG" server "bash napalert/build/script/deploy.sh '$SHA' '$DB_NETWORK'"
+
+      - name: Clean up
+        if: always()
+        run: |
+          [ -z "${SSH_CONFIG:-}" ] || ssh -F "$SSH_CONFIG" server "rm -rf napalert/build napalert/app.env" || true
+          rm -rf "$RUNNER_TEMP/deploy-ssh"

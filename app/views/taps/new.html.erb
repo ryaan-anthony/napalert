@@ -1,0 +1,9 @@
+<turbo-frame id="sheet">
+  <%= form_with model: @entry, url: "#", html: { data: { controller: "earlier", earlier_kind_value: @kind, action: "earlier#save" } } do |form| %>
+    <h2><%= @entry.label %> earlier</h2>
+    <% if @entry.formula? %><%= chips form, :ounces, [ 2, 3, 4, 5 ].map { [ it, "#{it} oz" ] }, @entry.ounces.to_i %><% end %>
+    <div class="quick"><% [ 5, 10, 15, 30 ].each do |minutes| %><button type="button" data-action="earlier#ago" data-minutes="<%= minutes %>"><%= minutes %><br><span class="small">min ago</span></button><% end %></div>
+    <label>Exact time<%= form.datetime_local_field :local_time, required: true, value: @entry.local_time %></label>
+    <div class="row"><button type="button" class="ghost" data-close>Cancel</button><button class="go">Log it</button></div>
+  <% end %>
+</turbo-frame>

@@ -1,0 +1,52 @@
+<% stepper = ->(setting, label, value, by) { render("stepper", setting:, label:, value:, by:) } %>
+<% switch = ->(model, field, label, hint: nil) { render("switch", model:, field:, label:, hint:) } %>
+<div class="settings">
+  <div class="card"><h2>Baby</h2>
+    <%= form_with model: baby, url: settings_path, method: :patch, data: { controller: "autosave", action: "change->autosave#save" } do |form| %>
+      <label>Name<%= form.text_field :name, maxlength: 40, autocomplete: "off" %></label>
+      <label>Birth date<%= form.date_field :born_on, max: Date.current %></label>
+    <% end %>
+    <div class="line pair"><span>Sick day<br><span class="soft small">Pauses all suggestions</span></span><%= button_to baby.sick? ? "On" : "Off", sick_settings_path, class: "chip", "aria-pressed": baby.sick?, "aria-label": "Sick day" %></div>
+  </div>
+
+  <div class="card" data-controller="push" data-push-url-value="<%= push_subscriptions_path %>" data-action="turbo:morph@window->push#reconcile"><h2>Notifications</h2>
+    <%= switch[current_user, :notify_nap_window, "Nap and bedtime coming up", hint: "10 minutes before"] %>
+    <%= switch[current_user, :notify_partner_day, "Asleep and awake, daytime", hint: "When someone else logs it"] %>
+    <%= switch[current_user, :notify_partner_night, "Asleep and awake, night"] %>
+    <% @devices.each do |device| %>
+      <div class="line pair" data-push-target="device" data-device-id="<%= device.id %>" data-endpoint-digest="<%= device.endpoint_digest %>">
+        <span><%= device.device_label.presence || "Unknown device" %><br><span class="soft small" data-push-target="currentBadge" hidden>This device</span></span>
+        <button type="button" class="chip" data-action="push#unsubscribe" data-device-id="<%= device.id %>">Remove</button>
+      </div>
+    <% end %>
+    <div class="line pair"><span class="soft small" data-push-target="status">Checking this device…</span><button type="button" class="chip" data-action="push#subscribe" data-push-target="subscribeBtn" hidden>Turn on</button></div>
+  </div>
+
+  <div class="card"><h2>Rhythm</h2>
+    <%= stepper["bedtime", "Bedtime target", minute_text(baby.bedtime), 15] %>
+    <%= stepper["usual_naps", "Usual naps", baby.usual_naps, 1] %>
+    <%= stepper["short_nap", "Short nap is under", duration(baby.short_nap), 5] %>
+    <%= stepper["short_nap_cut", "Then shorten the window by", duration(baby.short_nap_cut), 5] %>
+    <%= stepper["day_sleep_guide", "Daytime sleep guide", duration(baby.day_sleep_guide), 15] %>
+    <%= stepper["morning_from", "Morning starts", minute_text(baby.morning_from), 15] %>
+    <%= stepper["night_from", "Night starts", minute_text(baby.night_from), 15] %>
+    <div class="line pair"><span>Follow her patterns<br><span class="soft small">Adjusts each window up to 30 min, after 5 days</span></span><%= button_to baby.follow_patterns? ? "On" : "Off", settings_path, method: :patch, params: { baby: { follow_patterns: !baby.follow_patterns? } }, class: "chip", "aria-pressed": baby.follow_patterns?, "aria-label": "Follow her patterns" %></div>
+  </div>
+
+  <% [ 3, 2 ].each do |naps| %>
+    <div class="card"><h2>Wake windows, <%= naps %>-nap day</h2>
+      <% baby.windows(naps).each_with_index do |minutes, index| %>
+        <%= stepper["windows_#{naps}.#{index}", index == naps ? "Before bed" : "#{%w[First Second Third][index]} window", duration(minutes), 5] %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="card"><h2>Data</h2>
+    <div class="row"><%= link_to "Export CSV", export_entries_path(format: :csv), class: "chip", data: { turbo: false } %><%= link_to "Export JSON", export_entries_path(format: :json), class: "chip", data: { turbo: false } %></div>
+    <%= form_with url: import_entries_path, multipart: true, class: "row line" do |form| %>
+      <label>Import a JSON export<%= form.file_field :file, accept: ".json,application/json", required: true %></label><button class="chip">Import</button>
+    <% end %>
+  </div>
+
+  <div class="card"><h2>Account</h2><div class="pair"><span><%= current_user.name %><br><span class="soft small"><%= current_user.email %></span></span><%= button_to "Sign out", logout_path, class: "chip", data: { turbo: false } %></div></div>
+</div>

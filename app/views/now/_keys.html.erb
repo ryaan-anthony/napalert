@@ -1,0 +1,19 @@
+<% log, settle, shush = status.log, status.settle, status.shush %>
+<div class="keys" data-keys-target="pad" data-action="pointerdown->keys#press pointermove->keys#move pointerup->keys#release pointercancel->keys#release pointerleave->keys#release contextmenu->keys#menu click->keys#tap">
+  <button class="wide main <%= "lit" if log.any? && !log.asleep? %>" data-kind="asleep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5Z"/></svg>Fell asleep</button>
+  <button class="wide main up <%= "lit" if log.asleep? %>" data-kind="awake"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>Woke up</button>
+  <% if shush %>
+    <button class="on" data-kind="shush_stop" aria-label="Stop shush-pat">Stop<small data-controller="elapsed" data-elapsed-since-value="<%= (shush.occurred_at.to_f * 1000).round %>" data-elapsed-seconds-value="true" data-action="turbo:morph@window->elapsed#draw"></small></button>
+  <% else %>
+    <button data-kind="shush_start">Shush-pat<small><%= duration(settle.minutes) if settle.minutes >= 0.5 %></small></button>
+  <% end %>
+  <button data-kind="pickup">Pick-up<small><%= "#{settle.pickups} this settle" if settle.pickups.positive? %></small></button>
+  <button data-kind="putdown">Put-down<small><%= "#{status.putdowns} this settle" if status.putdowns.positive? %></small></button>
+  <% nursed, formula = status.last_feed("nurse"), status.last_feed("formula") %>
+  <button class="wide" data-kind="nurse" data-keys-target="feed">Nursed<small><%= ago(nursed.occurred_at) if nursed %></small></button>
+  <button class="wide" data-kind="formula" data-keys-target="feed">Formula<small><%= [ formula.ounces_text, ago(formula.occurred_at) ].compact.join(", ") if formula %></small></button>
+  <div class="ounces" data-keys-target="ounces" hidden>
+    <% [ 2, 3, 4, 5 ].each do |ounces| %><button data-ounces="<%= ounces %>"><%= ounces %> oz</button><% end %>
+    <button data-ounces="0" aria-label="Cancel formula">Cancel</button>
+  </div>
+</div>
