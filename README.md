@@ -34,7 +34,7 @@ Pushing to `main` runs CI, then `.github/workflows/deploy.yml` builds and starts
 
 ### The server
 
-1. A self-hosted GitHub Actions runner registered to this repository, on the same network as the server. It needs only Git and an SSH client.
+1. A self-hosted GitHub Actions runner registered to this repository, on the same network as the server. It needs only an SSH client.
 2. A VM with Docker and PostgreSQL 17, reachable over SSH from the runner. PostgreSQL has a user `napalert` that owns two empty databases: `napalert_production` and `napalert_production_queue`. The first start creates the tables.
 3. A public HTTPS address that forwards to port 80 on the VM, such as a Cloudflare Tunnel. Phones allow notifications only over HTTPS. Keep port 80 closed to everything else: the app takes every request as having come over HTTPS.
 4. A Google OAuth client with `https://<APP_HOST>/auth/google_oauth2/callback` as a redirect address.

@@ -91,7 +91,7 @@ jobs:
           echo "SSH_CONFIG=$dir/config" >> "$GITHUB_ENV"
 
       - name: Send the code
-        run: git archive --format=tar HEAD | ssh -F "$SSH_CONFIG" server "rm -rf napalert/build && mkdir -p napalert/build && tar -xf - -C napalert/build"
+        run: tar --exclude=./.git -cf - . | ssh -F "$SSH_CONFIG" server "rm -rf napalert/build && mkdir -p napalert/build && tar -xf - -C napalert/build"
 
       - name: Send the settings
         env:
