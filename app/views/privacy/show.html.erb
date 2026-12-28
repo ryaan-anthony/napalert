@@ -1,0 +1,37 @@
+<% content_for :title, "Privacy policy, NapAlert" %>
+<<%= current_user ? "div" : "main" %> class="prose">
+  <h1>NapAlert privacy policy</h1>
+  <p class="soft">Last updated December 28, 2026</p>
+  <p>NapAlert is a private baby sleep log shared by the parents in one household. Only Google accounts its operator has approved can sign in. It has no ads and no analytics, and nothing in it is sold.</p>
+
+  <h2>What it keeps</h2>
+  <ul>
+    <li><b>From Google, when an approved person signs in:</b> your name, email address and Google account ID. If your account isn't approved, nothing about it is saved to the app's database.</li>
+    <li><b>What you log:</b> sleeps, wake-ups, settling and feeds, with their times and who logged them.</li>
+    <li><b>About your baby, if you enter them:</b> a name and birth date.</li>
+    <li><b>For notifications, if you turn them on:</b> the address your browser provides for that device, its keys, and the kind of device.</li>
+    <li><b>A sign-in cookie,</b> which keeps you signed in. Taps made without a connection wait on your device until they can be sent.</li>
+    <li><b>Server logs,</b> which can include IP addresses and are used only to run and secure the app.</li>
+  </ul>
+
+  <h2>How it's used</h2>
+  <p>Your Google name and email are used to sign you in, check that you're approved, and show who logged what. The log is used to work out naps and bedtimes, draw the charts and send the notifications you choose. That is all.</p>
+  <p>NapAlert's use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements.</p>
+
+  <h2>Who else handles it</h2>
+  <ul>
+    <li><b>The other approved people</b> see the shared log and your first name beside what you logged.</li>
+    <li><b>Apple, Google or Mozilla</b> deliver notifications to your device. The contents are encrypted, so they can't read them.</li>
+    <li><b>Hosting and network providers</b> that carry traffic to the app or hold its backups.</li>
+    <% if ENV["SENTRY_DSN"].present? %><li><b>Sentry</b> receives error reports, without names, email addresses or anything from the log.</li><% end %>
+  </ul>
+  <p>It isn't shared with anyone else unless the law requires it.</p>
+
+  <h2>Keeping and deleting it</h2>
+  <p>Information is kept while the app is in use. An entry you delete disappears from the log but stays in the database, so it can be undone. Ask the operator to erase entries, your account or everything for good; copies in backups last until those backups are replaced. You can export the log at any time, and turn notifications off for a device, in Settings.</p>
+  <p>You can also remove NapAlert's access in <a href="https://myaccount.google.com/connections">your Google account</a>.</p>
+
+  <h2>Contact</h2>
+  <p><% if @contact %>Questions or requests: <%= mail_to @contact %><% else %>Questions or requests: ask the person who invited you to NapAlert.<% end %></p>
+  <p><%= link_to "Back to NapAlert", root_path %></p>
+</<%= current_user ? "div" : "main" %>>

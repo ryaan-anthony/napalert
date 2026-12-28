@@ -45,6 +45,7 @@ Pushing to `main` runs CI, then `.github/workflows/deploy.yml` builds and starts
 |---|---|
 | `APP_HOST` | The public host name, without `https://` |
 | `DEPLOY_HOST` | The VM's host name |
+| `CONTACT_EMAIL` | Optional: shown publicly on `/privacy` |
 | `DEPLOY_USER` | Optional, `engineer` by default. Must be able to run `docker` |
 | `DB_NETWORK` | Optional, `postgres_postgres_net` by default. The Docker network PostgreSQL is on |
 | `PGHOST` | Optional, `postgres` by default |

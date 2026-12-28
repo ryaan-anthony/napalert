@@ -48,5 +48,5 @@
     <% end %>
   </div>
 
-  <div class="card"><h2>Account</h2><div class="pair"><span><%= current_user.name %><br><span class="soft small"><%= current_user.email %></span></span><%= button_to "Sign out", logout_path, class: "chip", data: { turbo: false } %></div></div>
+  <div class="card"><h2>Account</h2><div class="pair"><span><%= current_user.name %><br><span class="soft small"><%= current_user.email %></span></span><%= button_to "Sign out", logout_path, class: "chip", data: { turbo: false } %></div><p class="line small"><%= link_to "Privacy policy", privacy_path %></p></div>
 </div>

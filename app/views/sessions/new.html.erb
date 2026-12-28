@@ -1,6 +1,8 @@
 <main class="login">
   <img src="/icon.png" alt="" width="96" height="96">
   <h1>NapAlert</h1>
+  <p>A shared baby sleep log that works out the next nap and bedtime, for parents who have been invited.</p>
   <% if flash[:alert] %><p role="alert"><%= flash[:alert] %></p><% end %>
   <%= button_to "Continue with Google", "/auth/google_oauth2", data: { turbo: false }, class: "go" %>
+  <%= link_to "Privacy policy", privacy_path, class: "soft" %>
 </main>

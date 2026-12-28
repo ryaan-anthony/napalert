@@ -20,9 +20,8 @@ class User < ApplicationRecord
     raise NotAllowedError, "#{email} is not on the allowlist" unless allowed?(email)
 
     find_or_initialize_by(google_uid: auth.uid).tap do |user|
-      user.email      = email
-      user.name       = auth.info.name
-      user.avatar_url = auth.info.image
+      user.email = email
+      user.name = auth.info.name
       user.save!
     end
   end

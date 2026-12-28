@@ -160,7 +160,6 @@ RSpec.describe User, type: :model do
         expect(result.google_uid).to eq("google_uid_999")
         expect(result.email).to eq(allowed_email)
         expect(result.name).to eq("Test User")
-        expect(result.avatar_url).to eq("https://lh3.googleusercontent.com/photo.jpg")
       end
 
       it "finds and updates an existing user with the same google_uid" do

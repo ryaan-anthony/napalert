@@ -104,10 +104,11 @@ jobs:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }} # optional
           VAPID_SUBJECT: https://${{ vars.APP_HOST }}
+          CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }} # optional
           PGHOST: ${{ vars.PGHOST || 'postgres' }}
         run: |
           lines=("SOLID_QUEUE_IN_PUMA=true" "APP_REVISION=$SHA")
-          for name in SECRET_KEY_BASE DATABASE_PASSWORD GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET ALLOWED_EMAILS VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY VAPID_SUBJECT SENTRY_DSN PGHOST; do
+          for name in SECRET_KEY_BASE DATABASE_PASSWORD GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET ALLOWED_EMAILS VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY VAPID_SUBJECT SENTRY_DSN CONTACT_EMAIL PGHOST; do
             [[ "${!name}" != *$'\n'* ]] || { echo "::error::$name holds a line break"; exit 1; }
             if [ -n "${!name}" ]; then lines+=("$name=${!name}"); fi
           done

@@ -6,6 +6,8 @@ Rails.application.routes.draw do
   get  "/auth/google_oauth2/callback", to: "omniauth_callbacks#google_oauth2"
   get  "/auth/failure",                to: "sessions#failure"
 
+  get "privacy", to: "privacy#show"
+
   root "now#show"
   get "version",      to: "now#version"
   get "day(/:date)",  to: "days#show", as: :day, constraints: { date: /\d{4}-\d\d-\d\d/ }

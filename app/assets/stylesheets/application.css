@@ -90,5 +90,6 @@ dialog form{display:grid;gap:14px}dialog form>div:empty{display:none}
 .quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.quick button{min-height:56px;border-radius:16px;background:var(--key);font-weight:800}
 .go{min-height:52px;border-radius:16px;background:var(--rose);color:var(--on);font-weight:800;flex:1;padding:0 20px}
 .ghost{min-height:52px;padding:0 14px;font-weight:800;color:var(--soft);display:grid;place-items:center;text-decoration:none}
-.login{min-height:90vh;display:grid;place-content:center;justify-items:center;gap:20px;text-align:center;padding-bottom:0}.login h1{font-size:34px}.login img{border-radius:24px}
+.login{min-height:90vh;display:grid;place-content:center;justify-items:center;gap:20px;text-align:center;padding-bottom:0}.login h1{font-size:34px}.login p{max-width:34ch}.login img{border-radius:24px}
+.prose{max-width:680px;padding-top:24px;padding-bottom:60px}.prose h1{font-size:32px;line-height:1.1}.prose h2{margin-top:28px}.prose p,.prose ul{margin:10px 0 0}.prose ul{padding-left:20px}.prose li{margin-top:8px}div.prose{padding-bottom:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
